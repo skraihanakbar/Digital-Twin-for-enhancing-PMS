@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>12 November 2025</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Digital Twin Tool</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+
+
+
+
+
+    <style>
+      :root {
+        --bg: #f5ecd9;
+        --panel: #fffdf7;
+        --ink: #111827;
+        --muted: #6b7280;
+        --border: rgba(15, 23, 42, 0.12);
+
+        /* PCI condition colors (your new 3-band scheme) */
+        --green: #006400;  /* Good (100–90) */
+        --yellow: #FFFF00; /* Fair (89–76) */
+        --red: #FF0000;    /* Poor (75–0) */
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Times New Roman", Times, Georgia, serif;
+        font-weight: 700;
+        font-size: 18px;
+      }
+      * {
+        font-weight: 700 !important;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        backdrop-filter: blur(8px) saturate(1.2);
+        background: rgba(245, 236, 217, 0.9);
+        border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+      }
+      .wrap {
+        max-width: 1300px;
+        margin: 0 auto;
+        padding: 16px 18px;
+      }
+      h1 {
+        font-size: 30px;
+        letter-spacing: 0.5px;
+        margin: 0;
+      }
+
+      .layout {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 16px;
+        margin-top: 14px;
+      }
+      @media (max-width: 1000px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        box-shadow: 0 14px 40px rgba(15, 23, 42, 0.18);
+      }
+      .card .inner {
+        padding: 14px;
+      }
+      .card h3 {
+        margin: 0 0 10px 0;
+        font-size: 22px;
+      }
+
+      .box {
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid var(--border);
+        background: #e5dcc6;
+      }
+      #mapContainer.box {
+        height: 540px;
+      }
+      .chartBox.box {
+        height: 360px;
+        background: #ffffff;
+      }
+
+      #laMap {
+        width: 100%;
+        height: 100%;
+      }
+
+      .segmented {
+        display: flex;
+        gap: 8px;
+        background: #e5e7eb;
+        padding: 6px;
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.5);
+      }
+      .segmented button {
+        flex: 1;
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        padding: 10px 12px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 700;
+      }
+      .segmented button.active {
+        background: var(--yellow);
+        color: #111827;
+        box-shadow: inset 0 0 0 2px rgba(17, 24, 39, 0.18);
+      }
+
+      .hint {
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .formgrid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin: 8px 0 12px;
+      }
+      select {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        background: #f3f4f6;
+        color: #111827;
+        font-family: "Times New Roman", Times, Georgia, serif;
+        font-weight: 700;
+        font-size: 17px;
+      }
+      select, button, input {
+        font-family: "Times New Roman", Times, Georgia, serif !important;
+        font-weight: 700 !important;
+      }
+
+      .legend {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      .legend .k {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        font-size: 15px;
+        color: #111827;
+      }
+      .legend .sw {
+        width: 14px;
+        height: 10px;
+        border-radius: 3px;
+        border: 1px solid rgba(15, 23, 42, 0.2);
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .shield-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .interstate-shield {
+        width: 22px;
+        height: 21px;
+        border-radius: 4px 4px 8px 8px;
+        background: linear-gradient(
+          to bottom,
+          #1d4ed8 0%,
+          #1d4ed8 55%,
+          #b91c1c 55%,
+          #991b1b 100%
+        );
+        border: 1.5px solid #f9fafb;
+        box-shadow: 0 0 3px rgba(15, 23, 42, 0.75);
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: system-ui, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      }
+      .interstate-shield::before {
+        content: "INTERSTATE";
+        position: absolute;
+        top: 2px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 3px;
+        letter-spacing: 0.3px;
+        font-weight: 700;
+        color: #f9fafb;
+        text-shadow: 0 1px 1px rgba(0, 0, 0, 0.7);
+      }
+      .shield-number {
+        margin-top: 3px;
+        font-size: 7px;
+        font-weight: 800;
+        color: #f9fafb;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+      }
+
+      .leaflet-interactive.ctrlsec-active {
+        stroke-width: 3 !important;
+        filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.95));
+      }
+    
+      .segmented{display:flex;gap:8px;margin-top:10px}
+      .seg{flex:1;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);
+           background:rgba(255,255,255,.06);color:#fff;font-weight:700;cursor:pointer}
+      .seg.active{background:var(--yellow);color:#111827;border-color:rgba(17,24,39,.18)}
+      .seg:focus{outline:2px solid rgba(255,255,255,.35);outline-offset:2px}
+
+</style>
+  </head>
+  <body>
+    <header>
+      <div
+        class="wrap"
+        style="
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+        "
+      >
+        <h1>Digital Twin Tool</h1>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="layout">
+        <section class="card">
+          <div class="inner">
+            <h3>Map</h3>
+            <div id="mapContainer" class="box">
+              <div id="laMap"></div>
+            </div>
+            <div class="hint" style="margin-top: 8px">
+              Interstates PCI color categories (used for shaded bands in
+              charts). Click a green control section point to sync the charts.
+            </div>
+            <div class="legend" id="mapLegend"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="inner">
+            <h3>Trends &amp; Decisions</h3>
+
+            <div class="formgrid">
+              <div>
+                <label class="hint">Control section</label>
+                <select
+                  id="csSelect"
+                  aria-label="Choose control section"
+                ></select>
+
+                <div class="segmented" role="group" aria-label="Choose indicator">
+                  <button id="btnPCI" class="seg active" type="button">PCI</button>
+                  <button id="btnIRI" class="seg" type="button">IRI</button>
+                </div>
+
+              </div>
+              <div><!-- spacer --></div>
+            </div>
+
+            <div class="segmented" style="margin-bottom: 10px">
+              <button id="btnHistory" class="active">Historical Data</button>
+              <button id="btnFuture">Future Trend</button>
+              <button id="btnMaint">Maintenance Strategy</button>
+            </div>
+
+            <div id="panelHistory">
+              <div class="chartBox box">
+                <canvas id="chartHistory"></canvas>
+              </div>
+            </div>
+
+            <div id="panelFuture" style="display: none">
+              <div class="chartBox box"><canvas id="chartFuture"></canvas></div>
+            </div>
+
+            <div id="panelMaint" style="display: none">
+              <div class="formgrid" style="margin-bottom: 0">
+                <div>
+                  <label class="hint">Treatment</label>
+                  <select id="treat">
+                    <option value="none">Do Nothing</option>
+                    <option value="micro">Microsurfacing</option>
+                    <option value="thin">Thin Overlay</option>
+                    <option value="medium" selected>Medium Overlay</option>
+                    <option value="struct">Structural Overlay</option>
+</select>
+                </div>
+                <div>
+                  <label class="hint">Apply in year</label>
+                  <select id="treatYear">
+                    <option>2025</option>
+                    <option>2027</option>
+                    <option selected>2029</option>
+                  </select>
+                </div>
+              </div>
+              <div id="recOut" class="hint" style="margin: 16px 0 16px; font-weight: 700; color:#111827;"></div>
+              <div class="chartBox box"><canvas id="chartMaint"></canvas></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      function cssVar(token) {
+        return getComputedStyle(document.documentElement)
+          .getPropertyValue(token)
+          .trim();
+      }
+
+      /* MAP SETUP */
+      const laMap = L.map("laMap", {
+        center: [30.9, -91.5],
+        zoom: 7,
+        preferCanvas: true,
+      });
+
+      L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+        {
+          attribution: "&copy; OpenStreetMap &copy; CARTO",
+        }
+      ).addTo(laMap);
+
+      function makeShieldIcon(num) {
+        return L.divIcon({
+          className: "shield-wrap",
+          html: `<div class="interstate-shield"><span class="shield-number">${num}</span></div>`,
+          iconSize: [22, 21],
+          iconAnchor: [11, 10],
+        });
+      }
+
+      function addInterstateCased(coords) {
+        L.polyline(coords, {
+          color: "#b91c1c",
+          weight: 6,
+          opacity: 0.95,
+        }).addTo(laMap);
+        L.polyline(coords, {
+          color: "#1d4ed8",
+          weight: 3,
+          opacity: 0.95,
+        }).addTo(laMap);
+      }
+
+      const INTERSTATE_LINES = [
+        {
+          // I-10: Lake Charles → Baton Rouge → New Orleans (E-W, southern LA)
+          name: "I-10",
+          num: "10",
+          coords: [
+            [30.23, -93.22],  // Lake Charles west
+            [30.22, -92.67],  // Crowley/Jennings area
+            [30.22, -92.02],  // Lafayette
+            [30.43, -91.19],  // Baton Rouge
+            [30.37, -90.56],  // Metairie/New Orleans west
+            [30.00, -89.98],  // New Orleans east / Slidell
+          ],
+        },
+        {
+          // I-12: Baton Rouge → Slidell (E-W, north of New Orleans)
+          name: "I-12",
+          num: "12",
+          coords: [
+            [30.43, -91.08],  // Baton Rouge east
+            [30.47, -90.48],  // Hammond
+            [30.45, -89.88],  // Slidell
+          ],
+        },
+        {
+          // I-20: Shreveport → Monroe (E-W, northern LA)
+          name: "I-20",
+          num: "20",
+          coords: [
+            [32.52, -93.98],  // Shreveport west
+            [32.52, -93.44],  // Shreveport east
+            [32.51, -92.82],  // Minden/Ruston
+            [32.51, -92.07],  // Monroe west
+            [32.51, -91.74],  // Monroe east
+          ],
+        },
+        {
+          // I-49: Lafayette → Shreveport (N-S through central LA)
+          name: "I-49",
+          num: "49",
+          coords: [
+            [30.22, -92.02],  // Lafayette (south end)
+            [30.98, -92.10],  // Opelousas
+            [31.33, -92.44],  // Alexandria
+            [31.95, -92.69],  // Natchitoches area
+            [32.52, -93.44],  // Shreveport (north end)
+          ],
+        },
+        {
+          // I-55: Hammond → Mississippi border (N-S, eastern LA)
+          name: "I-55",
+          num: "55",
+          coords: [
+            [30.50, -90.47],  // Hammond
+            [30.82, -90.42],  // Kentwood area
+            [31.17, -90.42],  // Mississippi border
+          ],
+        },
+        {
+          // I-59: Slidell → Mississippi border (NE spur)
+          name: "I-59",
+          num: "59",
+          coords: [
+            [30.29, -89.78],  // Slidell
+            [30.60, -89.63],  // Mississippi border
+          ],
+        },
+        {
+          // I-110: Baton Rouge spur (short N-S)
+          name: "I-110",
+          num: "110",
+          coords: [
+            [30.43, -91.19],
+            [30.50, -91.19],
+          ],
+        },
+        {
+          // I-210: Lake Charles loop (short E-W spur)
+          name: "I-210",
+          num: "210",
+          coords: [
+            [30.19, -93.36],
+            [30.20, -93.18],
+            [30.16, -93.03],
+          ],
+        },
+        {
+          // I-220: Shreveport bypass (short loop NW of city)
+          name: "I-220",
+          num: "220",
+          coords: [
+            [32.60, -93.98],
+            [32.62, -93.78],
+            [32.57, -93.58],
+          ],
+        },
+        {
+          // I-310: Boutte/Destrehan spur (SW of New Orleans)
+          name: "I-310",
+          num: "310",
+          coords: [
+            [29.90, -90.40],
+            [30.05, -90.36],
+          ],
+        },
+        {
+          // I-510: New Orleans East spur
+          name: "I-510",
+          num: "510",
+          coords: [
+            [29.97, -89.97],
+            [30.06, -89.97],
+          ],
+        },
+        {
+          // I-610: New Orleans inner loop
+          name: "I-610",
+          num: "610",
+          coords: [
+            [29.98, -90.10],
+            [29.98, -89.98],
+          ],
+        },
+      ];
+
+      INTERSTATE_LINES.forEach((r) => {
+        addInterstateCased(r.coords);
+        const mid = r.coords[Math.floor(r.coords.length / 2)];
+        L.marker(mid, { icon: makeShieldIcon(r.num) })
+          .addTo(laMap)
+          .bindTooltip(`I-${r.num}`, { direction: "top" });
+      });
+
+      /* CONTROL SECTIONS BY ROUTE (57 total) */
+      const CTRLSEC_BY_ROUTE = {
+        "I-10": [
+          "450-01",
+          "450-03",
+          "450-04",
+          "450-05",
+          "450-06",
+          "450-07",
+          "450-08",
+          "450-09",
+          "450-10",
+          "450-11",
+          "450-12",
+          "450-13",
+          "450-14",
+          "450-15",
+          "450-17",
+          "450-18",
+          "450-19",
+          "450-90",
+          "450-91",
+        ],
+        "I-12": ["454-01", "454-02", "454-03", "454-04"],
+        "I-20": [
+          "451-01",
+          "451-02",
+          "451-03",
+          "451-04",
+          "451-05",
+          "451-06",
+          "451-07",
+          "451-08",
+          "451-09",
+        ],
+        "I-49": [
+          "455-01",
+          "455-02",
+          "455-03",
+          "455-04",
+          "455-05",
+          "455-06",
+          "455-07",
+          "455-08",
+          "455-09",
+          "455-90",
+          "455-91",
+          "455-92",
+        ],
+        "I-55": ["452-01", "452-90"],
+        "I-59": ["453-01", "453-02"],
+        "I-110": ["450-92"],
+        "I-210": ["450-30"],
+        "I-220": ["451-30", "451-31"],
+        "I-310": ["450-36", "450-37", "450-38"],
+        "I-510": ["450-43"],
+        "I-610": ["450-34"],
+      };
+
+      function pointsOnPolyline(coords, n) {
+        const segs = coords.length - 1;
+        if (segs <= 0 || n <= 0) return [];
+        const pts = [];
+        for (let i = 0; i < n; i++) {
+          const f = segs * (n === 1 ? 0.5 : i / (n - 1));
+          const k = Math.min(segs - 1, Math.floor(f));
+          const local = f - k;
+          const [lat1, lng1] = coords[k];
+          const [lat2, lng2] = coords[k + 1];
+          pts.push([
+            lat1 + (lat2 - lat1) * local,
+            lng1 + (lng2 - lng1) * local,
+          ]);
+        }
+        return pts;
+      }
+
+      const CTRLSEC_POINTS = [];
+      Object.entries(CTRLSEC_BY_ROUTE).forEach(([routeName, codes]) => {
+        const line = INTERSTATE_LINES.find((r) => r.name === routeName);
+        if (!line) return;
+        const pts = pointsOnPolyline(line.coords, codes.length);
+        codes.forEach((cs, idx) => {
+          CTRLSEC_POINTS.push({ cs, route: routeName, latlng: pts[idx] });
+        });
+      });
+
+      const ctrlsecMarkers = {};
+      let activeCtrlsec = null;
+
+      function focusControlSectionOnMap(cs) {
+        if (!cs || !ctrlsecMarkers[cs]) return;
+        if (activeCtrlsec && ctrlsecMarkers[activeCtrlsec]) {
+          ctrlsecMarkers[activeCtrlsec].setStyle({ radius: 4, weight: 1.2 });
+          ctrlsecMarkers[activeCtrlsec]
+            .getElement()
+            ?.classList.remove("ctrlsec-active");
+        }
+        activeCtrlsec = cs;
+        const marker = ctrlsecMarkers[cs];
+        laMap.setView(marker.getLatLng(), 10, { animate: true });
+        marker.openTooltip();
+        marker.setStyle({ radius: 5.5, weight: 2 });
+        marker.getElement()?.classList.add("ctrlsec-active");
+      }
+
+      function selectControlSection(cs) {
+        /* Defined later once SERIES exists */
+      }
+
+      CTRLSEC_POINTS.forEach((p) => {
+        const m = L.circleMarker(p.latlng, {
+          radius: 4,
+          color: "#16a34a",
+          weight: 1.2,
+          fillColor: "#22c55e",
+          fillOpacity: 0.9,
+        })
+          .addTo(laMap)
+          .bindTooltip(p.cs, { direction: "top", offset: [0, -4] })
+          .on("click", () => {
+            selectControlSection(p.cs);
+          });
+        ctrlsecMarkers[p.cs] = m;
+      });
+
+      /* YEARS & BANDS */
+      const YEARS_OBS = [2009, 2011, 2013, 2015, 2017, 2019, 2021, 2023];
+      const YEARS_FC = [2025, 2027, 2029];
+
+      const PCI_BANDS = [
+        { min: 90, max: 100, name: "Good (100–90)", color: "--green" },
+        { min: 76, max: 89, name: "Fair (89–76)", color: "--yellow" },
+        { min: 60, max: 75, name: "Poor (75–0)", color: "--red" },
+      ];
+
+      function legendHTML(bands) {
+        return bands
+          .map(
+            (b) => `
+    <div class="k">
+      <span class="sw" style="background:${cssVar(b.color)}"></span>${b.name}
+    </div>
+  `
+          )
+          .join("");
+      }
+      document.getElementById("mapLegend").innerHTML = legendHTML(PCI_BANDS);
+
+      /* BASE PATTERNS FOR PCI/IRI (prototype shapes) */
+      const PCI_A = [99, 98, 97, 95, 93, 91, 89];
+      const PCI_B = [98, 97, 96, 94, 92, 90, 88];
+      const PCI_C = [97, 96, 95, 93, 91, 89, 86];
+      const PCI_D = [95, 94, 93, 91, 89, 87, 85];
+      const PCI_E = [94, 93, 91, 89, 87, 85, 83];
+      const PCI_F = [92, 91, 89, 87, 85, 83, 81];
+      const PCI_G = [90, 89, 87, 85, 83, 81, 79];
+
+      const IRI_A = [0.98, 1.01, 1.05, 1.1, 1.15, 1.21, 1.28];
+      const IRI_B = [1.02, 1.05, 1.09, 1.13, 1.18, 1.24, 1.3];
+      const IRI_C = [1.1, 1.14, 1.18, 1.23, 1.29, 1.34, 1.4];
+      const IRI_D = [0.95, 1.0, 1.05, 1.1, 1.16, 1.23, 1.3];
+
+      /* SERIES FOR ALL 57 CONTROL SECTIONS
+         (Illustrative PCI/IRI values; can be replaced with exact PMS data) */
+      const SERIES = {"450-01":{"pci":[94.2,93.76,92.7,91.12,89.08,86.6,83.71,80.42],"iri":[71.9,71.8,72.9,77.7,79.6,83.7,88.9,96.4],"pci_fc":[76.75,72.7,68.29]},"450-03":{"pci":[95.8,95.35,94.33,92.85,90.96,88.7,86.08,83.13],"iri":[66.8,68.2,71.4,73.7,76.5,81.4,83.5,88.4],"pci_fc":[79.86,76.28,72.4]},"450-04":{"pci":[94.1,93.36,92.0,90.22,88.11,85.71,83.05,80.15],"iri":[68.7,72.5,75.9,76.2,79.8,85.9,91.1,96.4],"pci_fc":[77.03,73.71,70.2]},"450-05":{"pci":[94.3,93.95,92.98,91.46,89.39,86.8,83.69,80.08],"iri":[69.2,71.8,72.7,76.9,79.5,84.8,91.0,94.0],"pci_fc":[75.97,71.38,66.3]},"450-06":{"pci":[97.6,97.02,95.74,93.92,91.64,88.92,85.81,82.33],"iri":[63.7,66.8,67.7,71.7,76.6,78.7,86.0,90.2],"pci_fc":[78.49,74.31,69.8]},"450-07":{"pci":[97.4,96.28,94.45,92.19,89.61,86.76,83.66,80.35],"iri":[62.9,65.1,70.8,75.4,77.3,82.6,87.9,96.1],"pci_fc":[76.85,73.16,69.31]},"450-08":{"pci":[95.7,95.33,94.37,92.91,90.97,88.59,85.77,82.53],"iri":[65.8,70.2,72.0,71.3,76.0,81.9,84.2,90.4],"pci_fc":[78.88,74.84,70.4]},"450-09":{"pci":[94.3,93.69,92.51,90.94,89.03,86.84,84.39,81.69],"iri":[72.0,72.0,75.4,75.1,81.1,84.2,86.3,91.9],"pci_fc":[78.77,75.64,72.3]},"450-10":{"pci":[94.3,93.27,91.58,89.5,87.12,84.49,81.63,78.58],"iri":[71.3,73.7,76.3,77.0,81.9,88.2,91.2,100.4],"pci_fc":[75.35,71.95,68.4]},"450-11":{"pci":[96.4,95.84,94.57,92.72,90.36,87.54,84.27,80.59],"iri":[67.9,67.7,71.6,73.0,77.3,81.3,88.9,93.7],"pci_fc":[76.51,72.04,67.2]},"450-12":{"pci":[95.5,94.59,92.96,90.87,88.41,85.64,82.59,79.28],"iri":[66.6,71.4,73.0,74.5,79.2,85.3,91.3,98.6],"pci_fc":[75.74,71.97,68.0]},"450-13":{"pci":[96.1,95.08,93.37,91.25,88.8,86.08,83.12,79.95],"iri":[67.9,70.7,70.1,74.5,78.7,86.8,89.8,94.5],"pci_fc":[76.58,73.02,69.3]},"450-14":{"pci":[96.1,95.66,94.64,93.16,91.27,88.99,86.35,83.37],"iri":[67.6,68.6,71.3,71.0,77.6,80.5,85.7,91.4],"pci_fc":[80.06,76.44,72.51]},"450-15":{"pci":[97.8,97.16,95.74,93.72,91.17,88.13,84.64,80.72],"iri":[63.0,65.7,67.9,73.2,76.4,80.5,85.7,93.7],"pci_fc":[76.4,71.68,66.59]},"450-17":{"pci":[97.5,96.95,95.77,94.11,92.04,89.59,86.79,83.67],"iri":[66.5,63.5,67.6,69.6,72.4,79.1,85.4,88.7],"pci_fc":[80.24,76.51,72.5]},"450-18":{"pci":[95.0,94.67,93.79,92.4,90.52,88.18,85.37,82.11],"iri":[69.2,71.1,72.9,75.2,77.3,80.5,85.5,91.6],"pci_fc":[78.41,74.27,69.71]},"450-19":{"pci":[94.4,94.05,93.11,91.66,89.72,87.32,84.46,81.16],"iri":[68.7,71.9,70.5,74.8,78.0,81.9,89.8,94.4],"pci_fc":[77.43,73.27,68.7]},"450-90":{"pci":[94.7,94.15,92.92,91.15,88.91,86.23,83.16,79.7],"iri":[69.1,71.0,73.4,75.5,81.5,83.5,88.4,98.0],"pci_fc":[75.88,71.7,67.19]},"450-91":{"pci":[94.5,94.06,93.06,91.63,89.8,87.62,85.1,82.27],"iri":[70.3,69.3,70.6,74.1,79.0,83.1,86.4,92.9],"pci_fc":[79.13,75.7,71.99]},"454-01":{"pci":[96.7,96.34,95.35,93.79,91.67,89.01,85.83,82.13],"iri":[67.4,64.7,69.3,71.7,73.6,78.4,85.2,93.4],"pci_fc":[77.92,73.21,68.01]},"454-02":{"pci":[95.3,94.84,93.8,92.32,90.43,88.19,85.6,82.7],"iri":[70.4,68.6,70.8,73.2,76.0,82.8,86.3,89.5],"pci_fc":[79.49,75.98,72.2]},"454-03":{"pci":[94.4,94.06,93.22,91.93,90.25,88.18,85.75,82.97],"iri":[71.1,69.1,70.9,72.9,76.6,81.4,84.7,88.8],"pci_fc":[79.85,76.39,72.6]},"454-04":{"pci":[96.7,96.31,95.27,93.62,91.39,88.6,85.27,81.41],"iri":[65.4,67.8,67.2,70.7,77.4,80.7,87.0,93.0],"pci_fc":[77.02,72.11,66.7]},"451-01":{"pci":[97.8,97.37,96.34,94.81,92.82,90.41,87.6,84.4],"iri":[63.5,64.5,67.0,70.5,73.5,78.8,82.1,88.4],"pci_fc":[80.83,76.89,72.61]},"451-02":{"pci":[94.1,93.7,92.73,91.29,89.42,87.15,84.5,81.49],"iri":[71.3,72.7,71.8,76.4,79.4,81.8,88.8,91.7],"pci_fc":[78.13,74.43,70.39]},"451-03":{"pci":[97.0,96.46,95.18,93.3,90.88,87.96,84.56,80.71],"iri":[65.6,66.6,70.6,71.8,74.5,79.9,86.3,96.2],"pci_fc":[76.42,71.71,66.59]},"451-04":{"pci":[95.1,94.7,93.69,92.17,90.17,87.71,84.83,81.52],"iri":[68.7,68.4,73.0,75.0,76.0,83.8,87.0,95.1],"pci_fc":[77.81,73.7,69.2]},"451-05":{"pci":[97.7,96.66,94.82,92.47,89.72,86.62,83.21,79.53],"iri":[64.5,65.9,69.6,74.8,78.6,85.1,91.3,97.8],"pci_fc":[75.59,71.41,67.01]},"451-06":{"pci":[97.1,96.31,94.75,92.64,90.07,87.1,83.76,80.08],"iri":[65.1,65.0,68.0,74.9,79.5,81.7,88.4,96.7],"pci_fc":[76.08,71.78,67.2]},"451-07":{"pci":[94.6,93.8,92.38,90.56,88.44,86.04,83.41,80.57],"iri":[69.4,69.3,73.9,77.7,80.5,83.4,89.8,95.3],"pci_fc":[77.53,74.3,70.9]},"451-08":{"pci":[94.1,93.22,91.6,89.52,87.04,84.24,81.13,77.76],"iri":[71.0,72.9,75.0,78.8,83.2,89.8,94.3,100.2],"pci_fc":[74.14,70.28,66.2]},"451-09":{"pci":[97.2,96.45,95.07,93.27,91.13,88.7,86.01,83.08],"iri":[64.6,64.4,69.0,72.1,76.9,79.9,83.6,92.1],"pci_fc":[79.93,76.56,73.0]},"455-01":{"pci":[96.5,95.79,94.4,92.53,90.26,87.64,84.71,81.48],"iri":[66.2,68.2,68.7,71.9,75.6,82.7,88.7,94.8],"pci_fc":[77.98,74.21,70.21]},"455-02":{"pci":[97.1,96.74,95.8,94.34,92.4,90.0,87.15,83.87],"iri":[64.8,66.5,67.9,69.6,71.8,79.2,81.3,89.5],"pci_fc":[80.16,76.04,71.51]},"455-03":{"pci":[96.4,95.28,93.43,91.14,88.51,85.6,82.43,79.04],"iri":[66.2,70.3,73.5,76.1,78.7,84.5,91.2,97.7],"pci_fc":[75.44,71.66,67.69]},"455-04":{"pci":[98.9,98.36,97.15,95.44,93.27,90.69,87.73,84.4],"iri":[63.2,64.8,66.8,67.4,72.2,78.2,82.1,87.1],"pci_fc":[80.73,76.73,72.41]},"455-05":{"pci":[96.6,96.22,95.19,93.57,91.4,88.7,85.46,81.72],"iri":[66.4,68.1,67.0,73.1,76.8,80.8,87.3,91.8],"pci_fc":[77.47,72.73,67.5]},"455-06":{"pci":[95.2,94.73,93.63,92.01,89.94,87.45,84.55,81.28],"iri":[70.3,71.1,70.3,74.2,78.8,80.7,87.3,93.0],"pci_fc":[77.64,73.64,69.31]},"455-07":{"pci":[98.6,98.12,96.99,95.36,93.27,90.76,87.85,84.57],"iri":[64.1,64.9,66.4,69.2,72.3,75.9,80.6,87.1],"pci_fc":[80.92,76.93,72.6]},"455-08":{"pci":[98.7,98.31,97.28,95.67,93.51,90.82,87.62,83.92],"iri":[63.9,64.0,63.2,68.5,71.4,75.1,83.1,87.9],"pci_fc":[79.73,75.05,69.9]},"455-09":{"pci":[95.6,95.09,93.97,92.37,90.37,87.99,85.26,82.2],"iri":[67.1,68.1,71.9,71.8,77.3,82.5,84.9,93.7],"pci_fc":[78.83,75.16,71.2]},"455-90":{"pci":[97.2,96.74,95.66,94.07,92.04,89.59,86.75,83.54],"iri":[66.1,66.1,67.8,72.4,75.3,77.7,84.8,87.6],"pci_fc":[79.97,76.05,71.79]},"455-91":{"pci":[98.4,97.96,96.91,95.35,93.32,90.86,87.99,84.73],"iri":[64.2,63.3,65.4,66.7,72.7,75.3,82.9,87.9],"pci_fc":[81.09,77.07,72.7]},"455-92":{"pci":[98.8,97.85,96.09,93.8,91.08,87.99,84.56,80.83],"iri":[60.6,63.4,68.8,72.6,76.0,81.8,88.5,94.3],"pci_fc":[76.82,72.54,68.01]},"452-01":{"pci":[97.1,96.49,95.16,93.31,90.98,88.24,85.11,81.61],"iri":[66.7,64.6,67.4,72.9,77.5,80.1,86.3,91.9],"pci_fc":[77.77,73.59,69.1]},"452-90":{"pci":[97.7,97.25,96.16,94.56,92.5,90.0,87.08,83.77],"iri":[64.4,65.4,66.6,70.5,72.4,77.2,83.3,90.9],"pci_fc":[80.08,76.02,71.6]},"453-01":{"pci":[95.4,94.26,92.39,90.1,87.47,84.56,81.41,78.04],"iri":[66.3,70.3,75.2,77.4,82.7,87.1,93.8,97.9],"pci_fc":[74.47,70.72,66.8]},"453-02":{"pci":[98.2,97.22,95.58,93.55,91.2,88.59,85.76,82.71],"iri":[64.9,64.3,66.2,70.2,74.9,80.9,83.9,92.8],"pci_fc":[79.48,76.07,72.5]},"450-92":{"pci":[98.2,97.28,95.68,93.65,91.27,88.61,85.68,82.52],"iri":[64.9,63.6,69.4,69.6,77.2,81.6,84.1,92.2],"pci_fc":[79.14,75.57,71.81]},"450-30":{"pci":[94.8,94.23,93.07,91.51,89.6,87.39,84.9,82.15],"iri":[71.2,71.9,70.9,75.6,77.2,80.9,88.2,93.0],"pci_fc":[79.16,75.94,72.5]},"451-30":{"pci":[96.8,96.21,94.93,93.1,90.79,88.06,84.93,81.42],"iri":[63.9,65.5,68.5,73.0,78.2,82.2,86.5,91.7],"pci_fc":[77.55,73.34,68.8]},"451-31":{"pci":[96.0,95.22,93.74,91.8,89.48,86.83,83.88,80.65],"iri":[65.2,69.2,69.9,75.2,78.5,83.2,88.4,93.3],"pci_fc":[77.17,73.45,69.51]},"450-36":{"pci":[95.6,95.02,93.72,91.86,89.49,86.68,83.43,79.79],"iri":[66.3,70.5,70.6,74.3,78.5,82.2,90.6,96.5],"pci_fc":[75.76,71.36,66.61]},"450-37":{"pci":[98.0,97.41,96.17,94.45,92.3,89.79,86.93,83.74],"iri":[64.1,64.4,67.0,68.2,74.7,79.5,84.0,90.5],"pci_fc":[80.25,76.47,72.4]},"450-38":{"pci":[95.6,94.96,93.71,92.02,89.98,87.62,84.97,82.06],"iri":[69.7,70.7,69.9,73.8,76.7,80.8,86.0,93.1],"pci_fc":[78.9,75.51,71.9]},"450-43":{"pci":[95.4,94.52,92.87,90.72,88.15,85.22,81.97,78.42],"iri":[68.6,71.7,73.4,75.8,80.7,86.5,90.9,98.2],"pci_fc":[74.6,70.52,66.2]},"450-34":{"pci":[96.1,95.64,94.6,93.09,91.16,88.85,86.17,83.16],"iri":[65.1,67.1,70.6,71.7,75.5,81.0,85.8,90.8],"pci_fc":[79.82,76.16,72.2]}};
+
+      /* DROPDOWN POPULATION (all 57 CS) */
+      const csSelect = document.getElementById("csSelect");
+      const ALL_CS = Object.keys(SERIES).sort();
+      ALL_CS.forEach((code) => {
+        const opt = document.createElement("option");
+        opt.value = code;
+        opt.textContent = code;
+        csSelect.appendChild(opt);
+      });
+      csSelect.value = "455-91";
+
+      /* CHARTS: bands plugin */
+      function hexToRgba(hex, a) {
+        const h = hex.replace("#", "");
+        const bigint = parseInt(
+          h.length === 3
+            ? h
+                .split("")
+                .map((c) => c + c)
+                .join("")
+            : h,
+          16
+        );
+        const r = (bigint >> 16) & 255,
+          g = (bigint >> 8) & 255,
+          b = bigint & 255;
+        return `rgba(${r},${g},${b},${a})`;
+      }
+      const bandPlugin = {
+        id: "pciBands",
+        beforeDatasetsDraw(chart) {
+          const {
+            ctx,
+            chartArea: { top, bottom, left, right },
+            scales: { y },
+          } = chart;
+          ctx.save();
+          PCI_BANDS.forEach((b) => {
+            const color = cssVar(b.color) || "#ffffff";
+            const yTop = y.getPixelForValue(Math.min(b.max, y.max));
+            const yBottom = y.getPixelForValue(Math.max(b.min, y.min));
+            ctx.fillStyle = hexToRgba(color, 0.0);
+            ctx.fillRect(left, yTop, right - left, yBottom - yTop);
+          });
+          ctx.restore();
+        },
+      };
+      Chart.register(bandPlugin);
+      const timeBandPlugin = {
+        id: "pciTimeBands",
+        beforeDatasetsDraw(chart, args, pluginOptions) {
+          const opt = pluginOptions || {};
+          if (!opt.enabled) return;
+
+          const { ctx, chartArea: { top, bottom, left, right }, scales } = chart;
+          const x = scales.x;
+          if (!x) return;
+
+          const bands = opt.bands || PCI_BANDS;
+          const dsIdxs = Array.isArray(opt.datasetIndices) ? opt.datasetIndices : [opt.datasetIndex ?? 0];
+
+          // Build per-tick PCI values (use the first non-null among the chosen datasets)
+          const n = (chart.data.labels || []).length;
+          const vals = new Array(n).fill(null);
+          for (let i = 0; i < n; i++) {
+            for (const di of dsIdxs) {
+              const d = chart.data.datasets?.[di]?.data;
+              const v = d ? d[i] : null;
+              if (v !== null && v !== undefined && Number.isFinite(+v)) { vals[i] = +v; break; }
+            }
+          }
+
+          function pickBand(v){
+            if (v===null) return null;
+            // Robust classification (avoids gaps with decimal PCI values)
+            // Assumes bands are ordered from best (highest) to worst (lowest).
+            const sorted = (bands || []).slice().sort((a,b)=> (b.min ?? 0) - (a.min ?? 0));
+            for (const b of sorted){
+              if (v >= (b.min ?? -Infinity)) return b;
+            }
+            return sorted[sorted.length-1] || null;
+          }
+
+          const y = scales.y;
+
+          // For the clip boundary, use the LOWEST value across ALL datasets at each tick
+          // (lowest value = highest pixel = tightest ceiling — prevents fill above any line)
+          const clipVals = new Array(n).fill(null);
+          for (let i = 0; i < n; i++) {
+            for (const di of dsIdxs) {
+              const d = chart.data.datasets?.[di]?.data;
+              const v = d ? d[i] : null;
+              if (v !== null && v !== undefined && Number.isFinite(+v)) {
+                // Keep the minimum value (= the line that sits highest on screen)
+                clipVals[i] = clipVals[i] === null ? +v : Math.min(clipVals[i], +v);
+              }
+            }
+          }
+
+          // Collect x,y pixels using the minimum-value (topmost) boundary
+          const xyPoints = [];
+          for (let i = 0; i < n; i++) {
+            if (clipVals[i] === null) continue;
+            const px = x.getPixelForTick(i);
+            const py = y.getPixelForValue(clipVals[i]);
+            xyPoints.push({ i, px, py });
+          }
+
+          if (!xyPoints.length) return;
+
+          ctx.save();
+
+          // Clip region: follows the lowest (topmost) PCI line, then closes at bottom
+          ctx.beginPath();
+          ctx.moveTo(xyPoints[0].px, bottom);
+          xyPoints.forEach(pt => ctx.lineTo(pt.px, pt.py));
+          ctx.lineTo(xyPoints[xyPoints.length - 1].px, bottom);
+          ctx.closePath();
+          ctx.clip();
+
+          // Draw vertical colour columns clipped strictly below PCI line
+          for (let i = 0; i < n; i++) {
+            const band = pickBand(vals[i]);
+            if (!band) continue;
+
+            const c = cssVar(band.color) || "#ffffff";
+            const mid = x.getPixelForTick(i);
+            const prev = i > 0 ? x.getPixelForTick(i - 1) : null;
+            const next = i < n - 1 ? x.getPixelForTick(i + 1) : null;
+            const xL = i === 0 ? left : (prev + mid) / 2;
+            const xR = i === n - 1 ? right : (mid + next) / 2;
+
+            const a = (opt.alpha != null)
+              ? opt.alpha
+              : (band.color === "--yellow" ? 0.85 : (band.color === "--red" ? 0.85 : 0.38));
+            ctx.fillStyle = hexToRgba(c, a);
+            ctx.fillRect(xL, top, xR - xL, bottom - top);
+          }
+
+          ctx.restore();
+          { const ctx2 = ctx; ctx2.save();
+
+          // Optional model tag (e.g., "XGBoost")
+          if (opt.tag) {
+            ctx2.fillStyle = "rgba(17,24,39,.85)";
+            ctx2.font = "700 13px \"Times New Roman\", Times, serif";
+            ctx2.textAlign = "left";
+            ctx2.textBaseline = "bottom";
+            ctx2.fillText(String(opt.tag), left + 8, bottom - 6);
+          }
+
+          ctx2.restore();
+          }
+        },
+      };
+      Chart.register(timeBandPlugin);
+
+      const maintenanceJumpPlugin = {
+        id: "maintenanceJump",
+        afterDatasetsDraw(chart, args, pluginOptions) {
+          const opt = pluginOptions || {};
+          if (!opt.enabled) return;
+
+          const x = chart.scales.x;
+          const y = chart.scales.y;
+          if (!x || !y) return;
+
+          const year = opt.year;
+          const baseValue = opt.baseValue;
+          const treatedValue = opt.treatedValue;
+          const labels = chart.data.labels || [];
+          const idx = labels.indexOf(year);
+
+          if (idx === -1 || !Number.isFinite(+baseValue) || !Number.isFinite(+treatedValue)) return;
+
+          const xPix = x.getPixelForTick(idx);
+          const yBase = y.getPixelForValue(+baseValue);
+          const yTreated = y.getPixelForValue(+treatedValue);
+
+          const ctx = chart.ctx;
+          const color = opt.color || "#00c853";
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.fillStyle = color;
+          ctx.lineWidth = opt.lineWidth || 4;
+          ctx.beginPath();
+          ctx.moveTo(xPix, yBase);
+          ctx.lineTo(xPix, yTreated + 8);
+          ctx.stroke();
+          // upward arrowhead at the top of the jump
+          ctx.beginPath();
+          ctx.moveTo(xPix, yTreated);
+          ctx.lineTo(xPix - 6, yTreated + 10);
+          ctx.lineTo(xPix + 6, yTreated + 10);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+      };
+      Chart.register(maintenanceJumpPlugin);
+
+
+      const axisPCI = {
+        type: "linear",
+        position: "left",
+        min: 60,
+        max: 100,
+        grid: { display: false },
+        ticks: { color: "#111827", font: { weight: "bold", size: 14 } },
+      };
+      const axisIRI = {
+        type: "linear",
+        position: "right",
+        grid: { display: false },
+        ticks: { color: "#111827", font: { weight: "bold", size: 14 } },
+      };
+
+      function buildChart(ctx, labels, datasets) {
+        return new Chart(ctx, {
+          type: "line",
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 400 },
+            scales: {
+              y: axisPCI,
+              y1: { ...axisIRI, display: false },
+              x: {
+                grid: { display: false },
+                ticks: { color: "#111827", font: { weight: "bold", size: 14 } },
+              },
+            },
+            plugins: {
+              legend: { labels: { color: "#111827", boxWidth: 18, usePointStyle: false, font: { weight: "bold", size: 14 } } },
+              tooltip: { mode: "nearest", intersect: false },
+              pciBands: {},
+              pciTimeBands: { enabled: false },
+              
+            },
+            elements: {
+              line: { tension: 0.2, borderWidth: 3 },
+              point: { radius: 3, hoverRadius: 4 }
+            },
+          },
+        });
+      }
+
+      /* FORECAST + MAINTENANCE */
+      function linreg(xs, ys) {
+        const n = xs.length;
+        let sx = 0,
+          sy = 0,
+          sxx = 0,
+          sxy = 0;
+        for (let i = 0; i < n; i++) {
+          sx += xs[i];
+          sy += ys[i];
+          sxx += xs[i] * xs[i];
+          sxy += xs[i] * ys[i];
+        }
+        const denom = n * sxx - sx * sx || 1e-9;
+        const b = (n * sxy - sx * sy) / denom;
+        const a = (sy - b * sx) / n;
+        return { a, b };
+      }
+
+      function forecastSeriesGeneric(values, allowIncrease = true) {
+        const xs = YEARS_OBS.map((_, i) => i);
+        const ys = values.slice(0, YEARS_OBS.length);
+        const { a, b } = linreg(xs, ys);
+        let last = ys[ys.length - 1];
+        const preds = [1, 2, 3].map((k) => a + b * (xs[xs.length - 1] + k));
+        return preds.map((p) => {
+          let v = p;
+          if (!allowIncrease) v = Math.min(v, last);
+          v = Math.max(0, v);
+          last = v;
+          return +v.toFixed(2);
+        });
+      }
+
+      function forecastSeriesPCI(values) {
+        const xs = YEARS_OBS.map((_, i) => i);
+        const ys = values.slice(0, YEARS_OBS.length);
+        const { a, b } = linreg(xs, ys);
+        let last = ys[ys.length - 1];
+        const preds = [1, 2, 3].map((k) => a + b * (xs[xs.length - 1] + k));
+        const out = [];
+        preds.forEach((p) => {
+          let v = p;
+          if (v > last) v = last - 0.5;
+          if (v >= last) v = last - 0.5;
+          v = Math.max(0, v);
+          last = v;
+          out.push(+v.toFixed(2));
+        });
+        return out;
+      }
+
+      function maintEffect(basePred, kind) {
+        const effects = {
+          none: { jump: 0, slope: 1 },
+          micro: { jump: 8, slope: 0.85 },
+          thin: { jump: 15, slope: 0.75 },
+          medium: { jump: 25, slope: 0.60 },
+          struct: { jump: 35, slope: 0.50 },
+}[kind] || { jump: 0, slope: 1 };
+
+        const out = [...basePred];
+        if (out.length) {
+          out[0] = Math.min(100, out[0] + effects.jump);
+        }
+        for (let i = 1; i < out.length; i++) {
+          const prev = out[i - 1];
+          const raw = prev - (basePred[i - 1] - basePred[i]) * effects.slope;
+          out[i] = Math.max(0, Math.min(100, raw));
+        }
+        return out.map((v) => +v.toFixed(2));
+      }
+
+      function applyTreatmentToSeries(series, kind, year) {
+        // series: PCI values for labels YEARS_OBS + YEARS_FC (some may be null)
+        const effects = {
+          none: { jump: 0, slope: 1 },
+          micro: { jump: 8, slope: 0.85 },
+          thin: { jump: 15, slope: 0.75 },
+          medium: { jump: 25, slope: 0.60 },
+          struct: { jump: 35, slope: 0.50 },
+}[kind] || { jump: 0, slope: 1 };
+
+        const labels = YEARS_OBS.concat(YEARS_FC);
+        const idx = labels.indexOf(year);
+        if (idx === -1) return series.slice();
+
+        const out = series.slice();
+
+        // Find a valid baseline value at treatment year
+        const baseAtIdx = out[idx];
+        if (baseAtIdx === null || baseAtIdx === undefined || !Number.isFinite(+baseAtIdx)) {
+          return out; // nothing to do
+        }
+
+        // Apply jump at treatment year
+        out[idx] = Math.max(0, Math.min(100, (+baseAtIdx) + effects.jump));
+
+        // Apply slope adjustment for subsequent years based on baseline year-to-year drops
+        for (let i = idx + 1; i < out.length; i++) {
+          const prevAdj = out[i - 1];
+          const basePrev = series[i - 1];
+          const baseCurr = series[i];
+
+          // If baseline missing, carry forward a gentle deterioration
+          if (!Number.isFinite(+basePrev) || !Number.isFinite(+baseCurr)) {
+            out[i] = Math.max(0, Math.min(100, prevAdj - 1 * effects.slope));
+            continue;
+          }
+
+          const drop = Math.max(0, (+basePrev) - (+baseCurr));
+          out[i] = Math.max(0, Math.min(100, prevAdj - drop * effects.slope));
+        }
+
+        return out.map((v) => (v === null ? null : +(+v).toFixed(2)));
+      }
+
+      let chHistory, chFuture, chMaint;
+      let currentCS = null;
+      let currentIndicator = "PCI";
+
+      function hasIRI(ts) {
+        return (
+          ts && Array.isArray(ts.iri) && ts.iri.length === YEARS_OBS.length
+        );
+      }
+
+      function drawHistory() {
+        const ts = SERIES[currentCS];
+        if (!ts) return;
+
+        const labels = YEARS_OBS;
+        const isPCI = currentIndicator === "PCI";
+        const ds = [
+          {
+            label: isPCI ? "PCI (observed)" : "IRI (observed)",
+            data: isPCI ? ts.pci : ts.iri,
+            borderColor: isPCI ? "#93c5fd" : "#a78bfa",
+            backgroundColor: isPCI ? "#93c5fd" : "#a78bfa",
+            yAxisID: "y",
+          },
+        ];
+
+        if (chHistory) chHistory.destroy();
+        chHistory = buildChart(document.getElementById("chartHistory"), labels, ds);
+
+        // PCI bands only make sense for PCI
+        chHistory.options.scales.y = isPCI ? axisPCI : axisIRI;
+        chHistory.options.plugins.pciTimeBands = isPCI
+          ? { enabled: true, bands: PCI_BANDS, datasetIndices: [0] }
+          : { enabled: false, bands: PCI_BANDS, datasetIndices: [] };
+        chHistory.options.plugins.pciBands = false;
+        chHistory.update();
+      }
+
+      function drawFuture() {
+        const ts = SERIES[currentCS];
+        if (!ts) return;
+
+        const isPCI = currentIndicator === "PCI";
+        const labels = YEARS_OBS.concat(YEARS_FC);
+
+        const obs = isPCI ? ts.pci : ts.iri;
+        const pred = isPCI ? (ts.pci_fc || forecastSeriesPCI(ts.pci)) : forecastSeriesGeneric(ts.iri);
+
+        const ds = [
+          {
+            label: isPCI ? "PCI (observed)" : "IRI (observed)",
+            data: obs.concat(Array(YEARS_FC.length).fill(null)),
+            borderColor: isPCI ? "#93c5fd" : "#a78bfa",
+            backgroundColor: isPCI ? "#93c5fd" : "#a78bfa",
+            yAxisID: "y",
+          },
+          {
+            label: isPCI ? "PCI (forecast)" : "IRI (forecast)",
+            data: Array(YEARS_OBS.length).fill(null).concat(pred),
+            borderColor: isPCI ? "#34d399" : "#fbbf24",
+            borderDash: [6, 6],
+            backgroundColor: isPCI ? "#34d399" : "#fbbf24",
+            yAxisID: "y",
+          },
+        ];
+
+        if (chFuture) chFuture.destroy();
+        chFuture = buildChart(document.getElementById("chartFuture"), labels, ds);
+
+        chFuture.options.scales.y = isPCI ? axisPCI : axisIRI;
+
+        // Use pciTimeBands (vertical, below line) - consistent with other tabs
+        chFuture.options.plugins.pciBands = false;
+        chFuture.options.plugins.pciTimeBands = isPCI
+          ? { enabled: true, bands: PCI_BANDS, datasetIndices: [0, 1] }
+          : { enabled: false, bands: PCI_BANDS, datasetIndices: [] };
+        chFuture.update();
+      }
+
+      function drawMaint() {
+        const ts = SERIES[currentCS];
+        if (!ts) return;
+
+        const isPCI = currentIndicator === "PCI";
+
+        // For IRI, show read-only observed + generic forecast (no treatment effects).
+        if (!isPCI) {
+          const labels = YEARS_OBS.concat(YEARS_FC);
+          const obs = ts.iri;
+          const pred = forecastSeriesGeneric(ts.iri);
+
+          const ds = [
+            {
+              label: "IRI (observed)",
+              data: obs.concat(Array(YEARS_FC.length).fill(null)),
+              borderColor: "#a78bfa",
+              backgroundColor: "#a78bfa",
+              yAxisID: "y",
+            },
+            {
+              label: "IRI (forecast)",
+              data: Array(YEARS_OBS.length).fill(null).concat(pred),
+              borderColor: "#fbbf24",
+              borderDash: [6, 6],
+              backgroundColor: "#fbbf24",
+              yAxisID: "y",
+            },
+          ];
+
+          if (chMaint) chMaint.destroy();
+          chMaint = buildChart(document.getElementById("chartMaint"), labels, ds);
+          chMaint.options.scales.y = axisIRI;
+          chMaint.options.scales.y1 = { ...axisIRI, display: false };
+          chMaint.options.plugins.pciBands = { enabled: false };
+          chMaint.options.plugins.pciTimeBands = { enabled: false, bands: PCI_BANDS, datasetIndices: [] };
+          
+const recEl = document.getElementById("recOut");
+if (recEl) recEl.textContent = "";
+
+chMaint.update();
+          return;
+        }
+
+        // PCI maintenance scenario (original behavior)
+        const treat = document.getElementById("treat").value;
+        const tYear = parseInt(document.getElementById("treatYear").value, 10);
+
+        const baseObs = ts.pci;
+        const basePred = ts.pci_fc || forecastSeriesPCI(ts.pci);
+        const labels = YEARS_OBS.concat(YEARS_FC);
+        const baseSeries = baseObs.concat(basePred);
+
+// Recommended treatment label for selected year (LADOTD trigger-style criteria)
+(function updateRecommendationLabel() {
+  const recEl = document.getElementById("recOut");
+  if (!recEl) return;
+
+  const yearSel = document.getElementById("treatYear");
+  const selYear = yearSel ? parseInt(yearSel.value, 10) : null;
+
+  const labelsAll = YEARS_OBS.concat(YEARS_FC);
+  const yIdx = selYear ? labelsAll.indexOf(selYear) : -1;
+  const v = yIdx >= 0 ? Number(baseSeries[yIdx]) : NaN;
+
+  function recommendFromValue(val) {
+    if (!Number.isFinite(val)) return "—";
+    if (val >= 90) return "Do Nothing";
+    if (val >= 85) return "Microsurfacing";
+    if (val >= 80) return "Thin Overlay";
+    if (val >= 70) return "Medium Overlay";
+    return "Structural Overlay";
+  }
+
+  const rec = recommendFromValue(v);
+  recEl.textContent = selYear ? `Recommended for ${selYear}: ${rec}` : `Recommended: ${rec}`;
+})();
+
+
+        const adj = applyTreatmentToSeries(baseSeries, treat, tYear);
+        const treatIdx = labels.indexOf(tYear);
+        const treatedDisplay = baseSeries.map((v, i) => (i < treatIdx ? null : adj[i]));
+
+        const ds = [
+          {
+            label: "PCI (baseline)",
+            data: baseSeries,
+            borderColor: "#93c5fd",
+            backgroundColor: "#93c5fd",
+            yAxisID: "y",
+          },
+          {
+            label: "PCI (with treatment)",
+            data: treatedDisplay,
+            borderColor: "#00c853",
+            backgroundColor: "#00c853",
+            yAxisID: "y",
+            spanGaps: false,
+          },
+        ];
+
+        if (chMaint) chMaint.destroy();
+        chMaint = buildChart(document.getElementById("chartMaint"), labels, ds);
+
+        chMaint.options.scales.y = axisPCI;
+        chMaint.options.scales.y1 = { ...axisIRI, display: false };
+        chMaint.options.plugins.pciBands = { enabled: false, bands: PCI_BANDS, datasetIndex: 1 };
+        chMaint.options.plugins.pciTimeBands = { enabled: true, bands: PCI_BANDS, datasetIndices: [0] };
+        chMaint.options.plugins.maintenanceJump = {
+          enabled: treat !== "none",
+          year: tYear,
+          baseValue: treatIdx >= 0 ? baseSeries[treatIdx] : null,
+          treatedValue: treatIdx >= 0 ? adj[treatIdx] : null,
+          color: "#00c853",
+          lineWidth: 4
+        };
+        chMaint.update();
+      }
+
+      function redrawAll() {
+        if (!currentCS) return;
+        drawHistory();
+        drawFuture();
+        drawMaint();
+      }
+
+      /* Now that SERIES & charts exist, wire up selectControlSection */
+      function selectControlSection(cs) {
+        if (!SERIES[cs]) return;
+        csSelect.value = cs;
+        currentCS = cs;
+        redrawAll();
+        focusControlSectionOnMap(cs);
+      }
+
+      const btnHistory = document.getElementById("btnHistory");
+      const btnFuture = document.getElementById("btnFuture");
+      const btnMaint = document.getElementById("btnMaint");
+      const pHistory = document.getElementById("panelHistory");
+      const pFuture = document.getElementById("panelFuture");
+      const pMaint = document.getElementById("panelMaint");
+
+      function setMode(mode) {
+        btnHistory.classList.toggle("active", mode === "hist");
+        btnFuture.classList.toggle("active", mode === "fut");
+        btnMaint.classList.toggle("active", mode === "mnt");
+
+        pHistory.style.display = mode === "hist" ? "block" : "none";
+        pFuture.style.display = mode === "fut" ? "block" : "none";
+        pMaint.style.display = mode === "mnt" ? "block" : "none";
+
+        if (mode === "hist") drawHistory();
+        if (mode === "fut") drawFuture();
+        if (mode === "mnt") drawMaint();
+      }
+      btnHistory.addEventListener("click", () => setMode("hist"));
+      btnFuture.addEventListener("click", () => setMode("fut"));
+      btnMaint.addEventListener("click", () => setMode("mnt"));
+
+      // Indicator toggle
+      const btnPCI = document.getElementById("btnPCI");
+      const btnIRI = document.getElementById("btnIRI");
+
+      function setIndicator(ind) {
+        currentIndicator = ind;
+        if (btnPCI && btnIRI) {
+          btnPCI.classList.toggle("active", ind === "PCI");
+          btnIRI.classList.toggle("active", ind === "IRI");
+        }
+        // Disable maintenance effects for IRI (show as read-only)
+        const treatSel = document.getElementById("treat");
+        const treatYearSel = document.getElementById("treatYear");
+        if (treatSel) treatSel.disabled = ind === "IRI";
+        if (treatYearSel) treatYearSel.disabled = ind === "IRI";
+        redrawAll();
+      }
+      if (btnPCI) btnPCI.addEventListener("click", () => setIndicator("PCI"));
+      if (btnIRI) btnIRI.addEventListener("click", () => setIndicator("IRI"));
+
+      csSelect.addEventListener("change", (e) => {
+        const cs = e.target.value;
+        currentCS = cs;
+        redrawAll();
+        focusControlSectionOnMap(cs);
+      });
+
+      document.getElementById("treat").addEventListener("change", drawMaint);
+      document.getElementById("treatYear").addEventListener("change", drawMaint);
+
+
+
+      /* INIT */
+      currentCS = "455-91";
+      setIndicator("PCI");
+      setMode("mnt");
+      redrawAll();
+      focusControlSectionOnMap("455-91");
+    </script>
+  </body>
+</html>
+    
+  </body>
+  
+</html>
